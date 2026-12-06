@@ -259,12 +259,16 @@
   box-shadow: var(--shadow-ridge);
 }
 
-/* The interface copy changes at once, but its new state is introduced softly.
-   This wrapper deliberately avoids transforms: fixed controls and sticky header
-   positioning keep their normal browser behaviour. */
+/* Keep the copy change between the outgoing and incoming halves of the fade. */
+@keyframes language-content-out {
+  to {
+    opacity: 0;
+  }
+}
+
 @keyframes language-content-in {
   from {
-    opacity: 0.72;
+    opacity: 0;
   }
 
   to {
@@ -272,8 +276,12 @@
   }
 }
 
-.language-content-transition {
-  animation: language-content-in 240ms ease-out both;
+.language-content-transition-out {
+  animation: language-content-out 110ms ease-in both;
+}
+
+.language-content-transition-in {
+  animation: language-content-in 170ms ease-out both;
 }
 
 .language-picker-indicator {
@@ -282,7 +290,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .language-content-transition,
+  .language-content-transition-out,
+  .language-content-transition-in,
   .language-picker-indicator {
     animation: none;
     transition: none;

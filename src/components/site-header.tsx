@@ -13,8 +13,8 @@ const nav = [
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
-  const { language, setLanguage, t } = useI18n();
-  const languageIndex = (["en", "ru", "ky"] as const).indexOf(language);
+  const { language, selectedLanguage, setLanguage, t } = useI18n();
+  const languageIndex = (["en", "ru", "ky"] as const).indexOf(selectedLanguage);
 
   const languagePicker = (
     <div
@@ -31,9 +31,9 @@ export function SiteHeader() {
           key={code}
           type="button"
           onClick={() => setLanguage(code)}
-          aria-pressed={language === code}
+          aria-pressed={selectedLanguage === code}
           className={`relative z-10 rounded px-1 py-1 text-xs font-bold transition-colors duration-200 ${
-            language === code
+            selectedLanguage === code
               ? "text-primary-foreground"
               : "text-muted-foreground hover:text-foreground"
           }`}

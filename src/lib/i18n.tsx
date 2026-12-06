@@ -132,10 +132,12 @@ const copy = {
 } as const;
 
 type CopyKey = keyof (typeof copy)["en"];
+type LanguageTransitionPhase = "idle" | "out" | "in";
 type I18nValue = {
   language: Language;
+  selectedLanguage: Language;
   setLanguage: (language: Language) => void;
-  isLanguageTransitioning: boolean;
+  languageTransitionPhase: LanguageTransitionPhase;
   t: (key: CopyKey) => string;
 };
 
@@ -144,12 +146,17 @@ const STORAGE_KEY = "ala-too-language";
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [language, setCurrentLanguage] = useState<Language>("en");
-  const [isLanguageTransitioning, setIsLanguageTransitioning] = useState(false);
+  const [selectedLanguage, setSelectedLanguage] = useState<Language>("en");
+  const [languageTransitionPhase, setLanguageTransitionPhase] =
+    useState<LanguageTransitionPhase>("idle");
   const transitionTimer = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     const saved = window.localStorage.getItem(STORAGE_KEY);
-    if (saved === "en" || saved === "ru" || saved === "ky") setCurrentLanguage(saved);
+    if (saved === "en" || saved === "ru" || saved === "ky") {
+      setCurrentLanguage(saved);
+      setSelectedLanguage(saved);
+    }
   }, []);
 
   useEffect(() => () => window.clearTimeout(transitionTimer.current), []);
@@ -161,19 +168,39 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   const setLanguage = useCallback(
     (nextLanguage: Language) => {
-      if (nextLanguage === language) return;
+      if (nextLanguage === selectedLanguage) return;
 
-      setCurrentLanguage(nextLanguage);
-      setIsLanguageTransitioning(true);
       window.clearTimeout(transitionTimer.current);
-      transitionTimer.current = window.setTimeout(() => setIsLanguageTransitioning(false), 240);
+      setSelectedLanguage(nextLanguage);
+
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        setCurrentLanguage(nextLanguage);
+        setLanguageTransitionPhase("idle");
+        return;
+      }
+
+      setLanguageTransitionPhase("out");
+      transitionTimer.current = window.setTimeout(() => {
+        setCurrentLanguage(nextLanguage);
+        setLanguageTransitionPhase("in");
+        transitionTimer.current = window.setTimeout(() => {
+          setLanguageTransitionPhase("idle");
+          transitionTimer.current = undefined;
+        }, 170);
+      }, 110);
     },
-    [language],
+    [selectedLanguage],
   );
 
   const value = useMemo<I18nValue>(
-    () => ({ language, setLanguage, isLanguageTransitioning, t: (key) => copy[language][key] }),
-    [isLanguageTransitioning, language, setLanguage],
+    () => ({
+      language,
+      selectedLanguage,
+      setLanguage,
+      languageTransitionPhase,
+      t: (key) => copy[language][key],
+    }),
+    [language, languageTransitionPhase, selectedLanguage, setLanguage],
   );
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;

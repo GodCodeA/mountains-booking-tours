@@ -171,12 +171,16 @@ function RootComponent() {
 }
 
 function AppShell() {
-  const { isLanguageTransitioning } = useI18n();
+  const { languageTransitionPhase } = useI18n();
 
   return (
     <>
       <div
-        className={`flex min-h-screen flex-col bg-background ${isLanguageTransitioning ? "language-content-transition" : ""}`}
+        className={`flex min-h-screen flex-col bg-background ${
+          languageTransitionPhase === "idle"
+            ? ""
+            : `language-content-transition-${languageTransitionPhase}`
+        }`}
       >
         <SiteHeader />
         <main className="flex-1">
