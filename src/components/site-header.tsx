@@ -14,21 +14,27 @@ const nav = [
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const { language, setLanguage, t } = useI18n();
+  const languageIndex = (["en", "ru", "ky"] as const).indexOf(language);
 
   const languagePicker = (
     <div
-      className="inline-flex items-center rounded-md border border-border p-0.5"
+      className="relative inline-grid w-[126px] grid-cols-3 rounded-md border border-border p-0.5 min-[390px]:w-[132px]"
       aria-label={t("language")}
     >
+      <span
+        aria-hidden="true"
+        className="language-picker-indicator absolute inset-y-0.5 left-0.5 rounded bg-primary"
+        style={{ transform: `translateX(${languageIndex * 100}%)` }}
+      />
       {(["en", "ru", "ky"] as const).map((code) => (
         <button
           key={code}
           type="button"
           onClick={() => setLanguage(code)}
           aria-pressed={language === code}
-          className={`rounded px-2.5 py-1 text-xs font-bold transition-colors ${
+          className={`relative z-10 rounded px-1 py-1 text-xs font-bold transition-colors duration-200 ${
             language === code
-              ? "bg-primary text-primary-foreground"
+              ? "text-primary-foreground"
               : "text-muted-foreground hover:text-foreground"
           }`}
         >

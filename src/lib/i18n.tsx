@@ -1,4 +1,13 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 
 export type Language = "en" | "ru" | "ky";
 
@@ -126,6 +135,7 @@ type CopyKey = keyof (typeof copy)["en"];
 type I18nValue = {
   language: Language;
   setLanguage: (language: Language) => void;
+  isLanguageTransitioning: boolean;
   t: (key: CopyKey) => string;
 };
 
@@ -133,21 +143,37 @@ const I18nContext = createContext<I18nValue | null>(null);
 const STORAGE_KEY = "ala-too-language";
 
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguage] = useState<Language>("en");
+  const [language, setCurrentLanguage] = useState<Language>("en");
+  const [isLanguageTransitioning, setIsLanguageTransitioning] = useState(false);
+  const transitionTimer = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     const saved = window.localStorage.getItem(STORAGE_KEY);
-    if (saved === "en" || saved === "ru" || saved === "ky") setLanguage(saved);
+    if (saved === "en" || saved === "ru" || saved === "ky") setCurrentLanguage(saved);
   }, []);
+
+  useEffect(() => () => window.clearTimeout(transitionTimer.current), []);
 
   useEffect(() => {
     document.documentElement.lang = language;
     window.localStorage.setItem(STORAGE_KEY, language);
   }, [language]);
 
-  const value = useMemo<I18nValue>(
-    () => ({ language, setLanguage, t: (key) => copy[language][key] }),
+  const setLanguage = useCallback(
+    (nextLanguage: Language) => {
+      if (nextLanguage === language) return;
+
+      setCurrentLanguage(nextLanguage);
+      setIsLanguageTransitioning(true);
+      window.clearTimeout(transitionTimer.current);
+      transitionTimer.current = window.setTimeout(() => setIsLanguageTransitioning(false), 240);
+    },
     [language],
+  );
+
+  const value = useMemo<I18nValue>(
+    () => ({ language, setLanguage, isLanguageTransitioning, t: (key) => copy[language][key] }),
+    [isLanguageTransitioning, language, setLanguage],
   );
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;

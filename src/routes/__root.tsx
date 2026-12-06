@@ -14,7 +14,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { ScrollToTop } from "@/components/scroll-to-top";
 import { Toaster } from "@/components/ui/sonner";
 import appCss from "../styles.css?url";
-import { I18nProvider, type Language } from "@/lib/i18n";
+import { I18nProvider, type Language, useI18n } from "@/lib/i18n";
 
 function useFallbackLanguage() {
   const [language, setLanguage] = useState<Language>("en");
@@ -163,17 +163,29 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <I18nProvider>
-        <div className="flex min-h-screen flex-col bg-background">
-          <SiteHeader />
-          <main className="flex-1">
-            {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-            <Outlet />
-          </main>
-          <SiteFooter />
-          <ScrollToTop />
-        </div>
+        <AppShell />
       </I18nProvider>
       <Toaster position="top-center" />
     </QueryClientProvider>
+  );
+}
+
+function AppShell() {
+  const { isLanguageTransitioning } = useI18n();
+
+  return (
+    <>
+      <div
+        className={`flex min-h-screen flex-col bg-background ${isLanguageTransitioning ? "language-content-transition" : ""}`}
+      >
+        <SiteHeader />
+        <main className="flex-1">
+          {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+          <Outlet />
+        </main>
+        <SiteFooter />
+      </div>
+      <ScrollToTop />
+    </>
   );
 }
